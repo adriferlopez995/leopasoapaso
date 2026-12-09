@@ -1,7 +1,7 @@
 /* Leo Paso a Paso · © 2026 Aula TIC · CC BY-NC-SA 4.0
    Guarda los archivos de la web para que funcione sin conexión.
    Cambia VERSION cada vez que publiques cambios. */
-const VERSION = "leo-v8";
+const VERSION = "leo-v9";
 const ARCHIVOS = [
   "./", "index.html", "privacidad.html", "aviso-legal.html",
   "css/estilos.css", "js/idiomas.js", "js/fichas-es.js", "js/fichas-ca.js", "js/fichas-eu.js", "js/fichas-gl.js", "js/fichas-en.js", "js/app.js", "img/icono.svg", "manifest.webmanifest",

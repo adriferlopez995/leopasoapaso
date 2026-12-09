@@ -11,7 +11,6 @@ Web gratuita para aprender a leer paso a paso en **castellano, català (también
 - **Interfaz traducida**: al entrar se elige la lengua; cada lector tiene la suya y su progreso se guarda por separado en cada lengua.
 - **Guía de color**: las letras se iluminan una a una (los dígrafos ch, ll, rr, qu, gue/gui juntos).
 - **Velocidad regulable** de 🐢 a 🐇: cambia la guía de color y lo rápido que habla la voz.
-- **Lectura alargada al comprobar**: la voz lee sílaba a sílaba alargando la vocal («maaa… leee… taaa») mientras se ilumina cada sílaba, y después dice la palabra entera. En las frases lee palabra a palabra. En Ajustes se puede elegir «Alargando», «Por sílabas» o «De corrido» y probarlo.
 - **Botones grandes y claros** para niños de 1.º de Primaria: Volver, Salir, Comprobar, Repasar, ¡Bien! y Siguiente, con flechas e iconos.
 - **Comprobar con audio**: el niño lee en voz alta y después pulsa Comprobar para oír la lectura correcta. Solo entonces aparecen Bien / Repasar, para que el audio no sirva de chuleta.
 - **Bien / Repasar**: las fichas falladas vuelven a salir 3 fichas después hasta leerlas bien.
@@ -42,7 +41,7 @@ El botón Comprobar usa las voces del propio dispositivo. Castellano, catalán e
 
 ### Si la voz pronuncia como en inglés
 
-Pasa cuando el dispositivo no tiene instalada la voz de esa lengua y el navegador usa otra. En Ajustes → Voz se ve qué voz se está usando y cómo instalar la que falta (Android: Ajustes → Sistema → Idiomas → Salida de texto a voz → Google → Instalar datos de voz). La web espera a que el navegador cargue sus voces antes de hablar y evita las voces «multilingües», que adivinan el idioma por el texto y se equivocan con sílabas sueltas.
+Pasa cuando el dispositivo no tiene instalada la voz de esa lengua y el navegador usa otra. En Ajustes → Voz se ve qué voz se está usando y cómo instalar la que falta (Android: Ajustes → Sistema → Idiomas → Salida de texto a voz → Google → Instalar datos de voz). La web espera a que el navegador cargue sus voces antes de hablar y evita las voces «multilingües», que adivinan el idioma por el texto y se equivocan con textos cortos.
 
 ## Estructura
 
