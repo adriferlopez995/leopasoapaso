@@ -456,3 +456,8 @@ body.sin-lector .cabecera .selector-letra, body.sin-lector .cabecera .boton-icon
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .selector-idioma.izq { justify-content: flex-start; margin: 0 0 8px; }
 .legal .selector-idioma button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
+.ayuda-voz { padding: 4px 0 8px; }
+.ayuda-voz p { margin: 6px 0; }
+.ayuda-voz details { background: var(--papel); border-radius: 12px; padding: 8px 14px; }
+.ayuda-voz summary { cursor: pointer; font-weight: 700; }
+.ayuda-voz li { margin: 6px 0; }

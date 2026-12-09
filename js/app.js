@@ -9,7 +9,7 @@
   /* ================== Datos y lectores ================== */
   const CLAVE = "leoPasoAPaso.v2";
   const CLAVE_V1 = "leoPasoAPaso.v1";
-  const AJUSTES_BASE = { letra: "mayus", velocidad: 3, exigirComprobar: true, desbloquearTodo: false };
+  const AJUSTES_BASE = { letra: "mayus", velocidad: 2, exigirComprobar: true, desbloquearTodo: false, lecturaVoz: "alargada" };
   const AVATARES = [
     ["🦊", "#E76F51"], ["🐱", "#F4A261"], ["🐶", "#B9824E"], ["🐼", "#6B6E85"],
     ["🐸", "#4F9D69"], ["🦁", "#E2A12F"], ["🐰", "#D16BA5"], ["🐻", "#8D6346"],
@@ -174,41 +174,40 @@
   /* ================== Voz (síntesis del propio dispositivo) ================== */
   const sintesis = "speechSynthesis" in window ? window.speechSynthesis : null;
   // Velocidad 1 (tortuga) a 5 (liebre): cambia también lo rápido que habla la voz
-  const RITMO_VOZ = [0.45, 0.65, 0.85, 1.05, 1.3];
+  const RITMO_VOZ = [0.3, 0.5, 0.75, 0.95, 1.2];
   function vocesIdioma() {
     if (!sintesis) return [];
     const pre = idioma();
     return sintesis.getVoices().filter(v => new RegExp(`^${pre}([-_]|$)`, "i").test(v.lang));
   }
   function vozElegida() {
-    const voces = vocesIdioma();
+    let voces = vocesIdioma();
     if (!voces.length) return null;
+    const elegida = voces.find(v => v.voiceURI === datos.voces[idioma()]);
+    if (elegida) return elegida;
+    // Las voces «multilingües» adivinan el idioma por el texto y con sílabas sueltas se equivocan
+    const mono = voces.filter(v => !/multiling/i.test(v.name));
+    if (mono.length) voces = mono;
     const region = new RegExp(L().voz.replace("-", "[-_]"), "i");
-    return voces.find(v => v.voiceURI === datos.voces[idioma()])
-      || voces.find(v => region.test(v.lang) && v.localService)
+    return voces.find(v => region.test(v.lang) && v.localService)
       || voces.find(v => region.test(v.lang))
       || voces.find(v => v.localService) || voces[0];
   }
+  // La lista de voces llega con retraso en muchos navegadores: se espera antes de hablar
+  // para no caer en la voz por defecto del sistema (a menudo, inglés)
+  let vocesCargadas = false;
+  function esperarVoces() {
+    if (!sintesis) return Promise.resolve();
+    if (vocesCargadas || sintesis.getVoices().length) { vocesCargadas = true; return Promise.resolve(); }
+    return new Promise(res => {
+      const listo = () => { vocesCargadas = true; sintesis.removeEventListener("voiceschanged", listo); res(); };
+      sintesis.addEventListener("voiceschanged", listo);
+      setTimeout(listo, 1500);
+    });
+  }
+  if (sintesis) esperarVoces();
   // Si el dispositivo no da la lista de voces (algunos Android), se intenta igualmente
   const hayVoz = () => !!sintesis && (vozElegida() !== null || sintesis.getVoices().length === 0);
-  function hablar(texto, ritmo) {
-    if (!sintesis) { avisar(T().sin_tts); return; }
-    sintesis.cancel();
-    const u = new SpeechSynthesisUtterance(texto.toLowerCase());
-    const voz = vozElegida();
-    if (voz) u.voice = voz;
-    u.lang = voz ? voz.lang : L().voz;
-    u.rate = ritmo || RITMO_VOZ[aj().velocidad - 1] || 0.85;
-    u.pitch = 1.05;
-    sintesis.speak(u);
-  }
-  // El nombre solo se dice en voz alta con voces que funcionan dentro del dispositivo,
-  // para que nunca se envíe a un servicio de voz en línea.
-  function hablarConNombre(texto, ritmo) {
-    const voz = vozElegida();
-    if (voz && voz.localService) hablar(texto, ritmo);
-  }
-  if (sintesis) sintesis.onvoiceschanged = () => { if (location.hash === "#ajustes") rellenarVoces(); };
 
   /* ================== Partir el texto en unidades de lectura ================== */
   // Los dígrafos (ch, ll, rr, qu, gu+e/i) se iluminan juntos porque suenan como uno.
@@ -235,14 +234,178 @@
     }
     return res;
   }
+  // Cada letra guarda su posición en el texto (data-i) para iluminar sílabas y palabras
   function htmlFicha(texto) {
-    return texto.split(" ").map(p => `<span class="palabra">${unidades(p).map(u =>
-      u.leer ? `<span class="u">${esc(u.t)}</span>` : esc(u.t)).join("")}</span>`).join(" ");
+    let off = 0;
+    return texto.split(" ").map(p => {
+      let k = off; off += p.length + 1;
+      return `<span class="palabra">${unidades(p).map(u => {
+        const i = k; k += u.t.length;
+        return u.leer ? `<span class="u" data-i="${i}">${esc(u.t)}</span>` : esc(u.t);
+      }).join("")}</span>`;
+    }).join(" ");
   }
   function ajustarTamano(el) {
     const n = el.textContent.length;
     const tam = n <= 2 ? 11 : n <= 4 ? 9 : n <= 7 ? 7 : n <= 10 ? 5.6 : n <= 18 ? 4.2 : n <= 28 ? 3.3 : 2.7;
     el.style.setProperty("--tam", `min(${tam}rem, ${tam * 2.2}vw + 1.5rem, ${tam * 2.6}vh)`);
+  }
+
+  function hablar(texto, ritmo) {
+    if (!sintesis) { avisar(T().sin_tts); return; }
+    reproducir([{ texto, ritmo: ritmo || ritmoActual() }]);
+  }
+  // El nombre solo se dice en voz alta con voces que funcionan dentro del dispositivo,
+  // para que nunca se envíe a un servicio de voz en línea.
+  function hablarConNombre(texto, ritmo) {
+    const voz = vozElegida();
+    if (voz && voz.localService) hablar(texto, ritmo);
+  }
+  if (sintesis) sintesis.onvoiceschanged = () => { if (location.hash === "#ajustes") rellenarVoces(); };
+
+  /* ---------- Lectura por pasos: sílaba a sílaba, alargando, con la sílaba iluminada ---------- */
+  const ritmoActual = () => RITMO_VOZ[aj().velocidad - 1] || 0.8;
+  const PAUSA_SILABA = [750, 550, 380, 260, 160];
+  let turnoVoz = 0;
+  const enCurso = []; // evita que el navegador descarte las frases antes de terminar
+  function reproducir(pasos) {
+    if (!sintesis) return;
+    const id = ++turnoVoz;
+    sintesis.cancel();
+    if (!vocesCargadas) { esperarVoces().then(() => { if (id === turnoVoz) { turnoVoz--; reproducir(pasos); } }); return; }
+    const voz = vozElegida();
+    let i = 0;
+    const siguiente = () => {
+      if (id !== turnoVoz || i >= pasos.length) return;
+      const p = pasos[i++];
+      marcarTramo(p.marcar);
+      const u = new SpeechSynthesisUtterance(p.texto.toLowerCase());
+      try { if (voz) u.voice = voz; } catch (e) { /* voz no válida: se usa la del idioma */ }
+      u.lang = voz ? voz.lang : L().voz;
+      u.rate = p.ritmo;
+      u.pitch = 1.05;
+      let hecho = false;
+      const fin = () => {
+        if (hecho) return; hecho = true; clearTimeout(reserva);
+        enCurso.splice(enCurso.indexOf(u), 1);
+        setTimeout(siguiente, p.pausa || 0);
+      };
+      // Algunos navegadores no avisan al terminar: plan B por tiempo
+      const reserva = setTimeout(fin, 1800 + p.texto.length * 420 / p.ritmo);
+      u.onend = fin; u.onerror = fin;
+      enCurso.push(u);
+      sintesis.speak(u);
+    };
+    siguiente();
+  }
+  function callarVoz() { turnoVoz++; if (sintesis) sintesis.cancel(); }
+  // Ilumina en la ficha las letras de un tramo [desde, hasta) del texto; "todo" = la ficha entera
+  function marcarTramo(tramo) {
+    const cont = document.getElementById("texto");
+    if (!cont || !tramo) return;
+    cont.querySelectorAll(".u").forEach(u => {
+      const i = +u.dataset.i;
+      const dentro = tramo === "todo" || (i >= tramo[0] && i < tramo[1]);
+      u.classList.toggle("activa", dentro);
+      u.classList.toggle("leida", tramo !== "todo" && i < tramo[0]);
+    });
+  }
+
+  /* ---------- Dividir en sílabas (castellano, catalán, gallego, euskera) ---------- */
+  const VOCAL = /[aeiouáéíóúàèòïü]/;
+  const FUERTE = /[aeoáéóàèò]/;
+  const SIN_TILDE = { á: "a", é: "e", í: "i", ó: "o", ú: "u", à: "a", è: "e", ò: "o", ï: "i", ü: "u" };
+  function esVocal(s, i) {
+    const c = s[i];
+    if (VOCAL.test(c)) return true;
+    // la y suena a vocal al final de palabra (muy, hoy)
+    return c === "y" && !LETRA.test(s[i + 1] || "");
+  }
+  // Dígrafos que cuentan como una sola consonante al dividir en sílabas
+  function digrafoConsonante(s, i) {
+    for (const g of L().grafemas) {
+      if (g.g === "ix" || g.g === "ig") continue;
+      if (s.substr(i, g.g.length) !== g.g) continue;
+      const sig = s[i + g.g.length] || "", ant = s[i - 1] || "";
+      if (g.sig && !g.sig.test(sig)) continue;
+      if (g.ant && !g.ant.test(ant)) continue;
+      return g.g.length;
+    }
+    return 1;
+  }
+  // Devuelve los tramos [desde, hasta) de cada sílaba de una palabra
+  function silabas(palabra) {
+    const s = palabra.toLowerCase();
+    const tk = [];
+    for (let i = 0; i < s.length;) {
+      const n = digrafoConsonante(s, i);
+      if (n > 1) { tk.push({ a: i, b: i + n, v: false, t: s.substr(i, n) }); i += n; continue; }
+      tk.push({ a: i, b: i + 1, v: esVocal(s, i), t: s[i] }); i++;
+    }
+    // Núcleos vocálicos: las vocales seguidas van juntas salvo dos fuertes o una débil con tilde (hiato)
+    const nucleos = [];
+    tk.forEach((t, k) => {
+      if (!t.v) return;
+      const previo = nucleos[nucleos.length - 1];
+      const hiato = previo && previo[1] === k - 1 && (FUERTE.test(tk[k - 1].t) || /[íú]/.test(tk[k - 1].t)) && (FUERTE.test(t.t) || /[íú]/.test(t.t));
+      if (previo && previo[1] === k - 1 && !hiato) previo[1] = k; else nucleos.push([k, k]);
+    });
+    if (nucleos.length < 2) return [[0, s.length]];
+    const inseparable = (x, y) => /^[bcdfgkpt]$/.test(x.t) && /^[lr]$/.test(y.t) && !(x.t === "d" && y.t === "l") && !(x.t === "t" && y.t === "l");
+    const cortes = [];
+    for (let n = 0; n < nucleos.length - 1; n++) {
+      const c = [];
+      for (let k = nucleos[n][1] + 1; k < nucleos[n + 1][0]; k++) c.push(k);
+      let corte;
+      if (c.length === 0) corte = nucleos[n + 1][0];
+      else if (c.length === 1) corte = c[0];
+      else if (c.length === 2) corte = inseparable(tk[c[0]], tk[c[1]]) ? c[0] : c[1];
+      else if (c.length === 3) corte = inseparable(tk[c[1]], tk[c[2]]) ? c[1] : c[2];
+      else corte = c[2];
+      cortes.push(tk[corte].a);
+    }
+    const res = []; let desde = 0;
+    cortes.forEach(c => { res.push([desde, c]); desde = c; });
+    res.push([desde, s.length]);
+    return res;
+  }
+  const limpiarVoz = s => s.replace(/l·l/gi, "l").replace(/[¿¡.,;:!?"«»()]/g, "").trim();
+  // "ma" → "maaa": repite la vocal del final de la sílaba para que la voz la alargue
+  function alargar(silaba) {
+    const m = silaba.match(/[aeiouáéíóúàèòïü]+(?=[^aeiouáéíóúàèòïü]*$)/i);
+    if (!m) return silaba;
+    const ultima = m[0][m[0].length - 1].toLowerCase();
+    const fin = m.index + m[0].length;
+    return silaba.slice(0, fin) + (SIN_TILDE[ultima] || ultima).repeat(2) + silaba.slice(fin);
+  }
+  // Prepara cómo se lee una ficha al comprobar, según el modo elegido en Ajustes
+  function pasosComprobacion(texto, voz, modo) {
+    const R = ritmoActual(), P = PAUSA_SILABA[aj().velocidad - 1] || 380;
+    if (modo === "seguida" || voz !== texto) return [{ texto: voz, ritmo: R, marcar: "todo" }];
+    const palabras = []; let off = 0;
+    texto.split(" ").forEach(w => { palabras.push({ w, off }); off += w.length + 1; });
+    const conLetras = palabras.filter(p => LETRA.test(p.w));
+    if (conLetras.length > 1) {
+      // Frases: palabra a palabra y después la frase entera
+      return conLetras.map(p => {
+        let dicho = limpiarVoz(p.w);
+        if (idioma() === "es" && dicho.toLowerCase() === "y") dicho = "i";
+        return { texto: dicho, ritmo: R, marcar: [p.off, p.off + p.w.length], pausa: P };
+      }).concat([{ texto: limpiarVoz(texto), ritmo: R, marcar: "todo" }]);
+    }
+    if (idioma() === "en") return [{ texto: limpiarVoz(texto), ritmo: R, marcar: "todo" }];
+    const w = conLetras[0] || palabras[0];
+    const sil = silabas(w.w);
+    const pasos = sil.map(([a, b]) => {
+      const trozo = limpiarVoz(w.w.slice(a, b));
+      return { texto: modo === "alargada" ? alargar(trozo) : trozo, ritmo: modo === "alargada" ? R * 0.85 : R, marcar: [w.off + a, w.off + b], pausa: P };
+    }).filter(p => p.texto);
+    if (sil.length === 1 && modo === "silabas") return [{ texto: limpiarVoz(texto), ritmo: R, marcar: "todo" }];
+    return pasos.concat([{ texto: limpiarVoz(texto), ritmo: R, marcar: "todo" }]);
+  }
+  function leerComprobacion(ficha) {
+    if (!sintesis) { avisar(T().sin_tts); return; }
+    reproducir(pasosComprobacion(ficha.texto, ficha.voz, aj().lecturaVoz));
   }
 
   /* ================== ¿Quién va a leer? ================== */
@@ -502,15 +665,15 @@
       document.getElementById("btnBien").addEventListener("click", () => responder(true));
       document.getElementById("btnMal").addEventListener("click", () => responder(false));
       const otra = document.getElementById("btnOtraVez");
-      if (otra) otra.addEventListener("click", () => hablar(sesion.cola[0].voz));
+      if (otra) otra.addEventListener("click", () => leerComprobacion(sesion.cola[0]));
     }
   }
   function comprobar() {
     if (!sesion || !sesion.cola.length || sesion.comprobado) return;
     pararGuia();
     sesion.comprobado = true;
-    hablar(sesion.cola[0].voz);
     pintarRespuesta();
+    leerComprobacion(sesion.cola[0]);
   }
 
   function alternarGuia() { guia.activa ? pararGuia() : empezarGuia(); }
@@ -544,7 +707,7 @@
     if (btn) { btn.setAttribute("aria-pressed", "false"); btn.textContent = T().guiar; }
   }
   function pararGuia() { terminarGuia(true); }
-  function detenerTodo() { pararGuia(); if (sintesis) sintesis.cancel(); }
+  function detenerTodo() { pararGuia(); callarVoz(); }
 
   function responder(bien) {
     if (!sesion || !sesion.cola.length || !sesion.comprobado) return;
@@ -655,6 +818,12 @@
   function rellenarVoces() {
     const sel = document.getElementById("selVoz");
     if (!sel) return;
+    const ayuda = document.getElementById("ayudaVoz");
+    if (ayuda) {
+      const v = vozElegida(), t = T();
+      ayuda.innerHTML = `<p class="${v ? "" : "aviso-voz"}">${v ? `${esc(t.voz_en_uso)}: <b>${esc(v.name)}</b> (${esc(v.lang)})` : esc(t.no_voces)}</p>
+        <details ${v ? "" : "open"}><summary>${esc(t.voz_otro_idioma)}</summary><ul>${t.instalar_voz.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
+    }
     const voces = vocesIdioma(), t = T();
     const elegida = vozElegida();
     sel.innerHTML = voces.length
@@ -691,6 +860,12 @@
           </select></div>
         <div class="ajuste"><label for="velAj">${esc(t.velocidad)}<small>${esc(t.vel_desc)}</small></label>
           <span class="velocidad"><span aria-hidden="true">🐢</span><input type="range" id="velAj" min="1" max="5" value="${a.velocidad}"><span aria-hidden="true">🐇</span></span></div>
+        <div class="ajuste"><label for="selLectura">${esc(t.lectura_voz)}<small>${esc(t.lectura_desc)}</small></label>
+          <span><select id="selLectura">
+            <option value="alargada" ${a.lecturaVoz === "alargada" ? "selected" : ""}>${esc(t.op_alargada)}</option>
+            <option value="silabas" ${a.lecturaVoz === "silabas" ? "selected" : ""}>${esc(t.op_silabas)}</option>
+            <option value="seguida" ${a.lecturaVoz === "seguida" ? "selected" : ""}>${esc(t.op_seguida)}</option>
+          </select> <button class="boton" id="probarLectura">🔊 ${esc(t.probar)} «${esc(t.palabra_prueba)}»</button></span></div>
         <div class="ajuste"><label for="exigir">${esc(t.comprobar_aj)}<small>${esc(t.comprobar_desc)}</small></label>
           <input type="checkbox" class="interruptor" id="exigir" ${a.exigirComprobar ? "checked" : ""}></div>
         <div class="ajuste"><label for="desbloquear">${esc(t.abrir)}<small>${esc(t.abrir_desc)}</small></label>
@@ -702,6 +877,7 @@
         <h2>${esc(t.voz)}</h2>
         <div class="ajuste"><label for="selVoz">${esc(t.voz)} · ${esc(IDIOMAS[p.idioma].nombre)}<small>${esc(t.voz_desc)}</small></label>
           <span><select id="selVoz"></select> <button class="boton" id="probarVoz">🔊 ${esc(t.probar)}</button></span></div>
+        <div class="ayuda-voz" id="ayudaVoz"></div>
       </div>
       <div class="panel">
         <h2>${esc(t.datos)}</h2>
@@ -720,6 +896,8 @@
     on("selLetra", "change", e => { a.letra = e.target.value; guardar(); pintarCabecera(); vistaAjustes(); });
     on("velAj", "input", e => { a.velocidad = +e.target.value; guardar(); });
     on("velAj", "change", () => hablar(T().asi_habla));
+    on("selLectura", "change", e => { a.lecturaVoz = e.target.value; guardar(); });
+    on("probarLectura", "click", () => leerComprobacion({ texto: T().palabra_prueba, voz: T().palabra_prueba }));
     on("selVoz", "change", e => { datos.voces[idioma()] = e.target.value; guardar(); });
     on("probarVoz", "click", () => hablar(T().frase_prueba));
     on("exigir", "change", e => { a.exigirComprobar = e.target.checked; guardar(); });
