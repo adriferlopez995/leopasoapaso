@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Leo Paso a Paso</title>
+  <meta name="claude:search" content="Web para aprender a leer en castellano, catalán, euskera, gallego e inglés con fichas progresivas: vocales, sílabas, palabras y frases. Las letras se iluminan una a una, hay lector de voz, botones de bien y repasar, y tres tipos de letra: mayúscula, imprenta y ligada. Parecida a una cartilla de lectura o un método silábico.">
+  <meta name="description" content="Aprende a leer paso a paso en castellano, català, euskara, galego e English: vocales, sílabas, palabras y frases. Gratis, sin anuncios y sin registro. © Aula TIC.">
+  <meta name="author" content="Aula TIC">
+  <meta name="theme-color" content="#2A9D8F">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/andika-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/playwrite-es-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="letra-mayus">
+  <header class="cabecera">
+    <a class="marca" href="#inicio" aria-label="Leo Paso a Paso, inicio">
+      <img src="img/icono.svg" alt="">
+      <span><strong>Leo Paso a Paso</strong><small>por Aula TIC</small></span>
+    </a>
+    <div class="selector-letra" role="group" aria-label="Tipo de letra" data-t-title="cab_letra">
+      <button type="button" data-letra="mayus" title="Letra mayúscula">ABC</button>
+      <button type="button" data-letra="imprenta" title="Letra de imprenta">abc</button>
+      <button type="button" data-letra="ligada" title="Letra ligada" class="muestra-ligada">abc</button>
+    </div>
+    <a class="chip-lector oculto" id="chipLector" href="#quien" title="Cambiar de lector" aria-label="Cambiar de lector" data-t-title="cab_lector"></a>
+    <a class="boton-icono" href="#progreso" title="Mi progreso" aria-label="Mi progreso" data-t-title="cab_progreso">⭐</a>
+    <a class="boton-icono" href="#ajustes" title="Ajustes" aria-label="Ajustes" data-t-title="cab_ajustes">⚙️</a>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="pie">
+    © 2026 Aula TIC · <span data-t="pie_uso">Uso libre no comercial</span> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>
+    <br>
+    <a href="privacidad.html" data-legal="privacidad" data-t="pie_priv">Privacidad</a> · <a href="aviso-legal.html" data-legal="aviso-legal" data-t="pie_legal">Aviso legal y licencia</a>
+  </footer>
+
+  <div id="aviso" class="aviso oculto" role="status" aria-live="polite"></div>
+
+  <script src="js/idiomas.js"></script>
+  <script src="js/fichas-es.js"></script>
+  <script src="js/fichas-ca.js"></script>
+  <script src="js/fichas-eu.js"></script>
+  <script src="js/fichas-gl.js"></script>
+  <script src="js/fichas-en.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
