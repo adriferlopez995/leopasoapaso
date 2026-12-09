@@ -1,0 +1,12 @@
+{
+  "name": "Leo Paso a Paso · Aula TIC",
+  "short_name": "Leo Paso a Paso",
+  "description": "Aprende a leer paso a paso: vocales, sílabas, palabras y frases.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF8EE",
+  "theme_color": "#2A9D8F",
+  "icons": [{ "src": "img/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
